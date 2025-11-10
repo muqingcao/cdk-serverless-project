@@ -1,20 +1,27 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib';
-import { CdkLogProjectStack } from '../lib/cdk-log-project-stack';
+import { InfraStack } from '../lib/infra-stack';
+import { LambdaStack } from '../lib/lambda-stack';
+import { AlarmStack } from '../lib/alarm-stack';
 
 const app = new cdk.App();
-new CdkLogProjectStack(app, 'CdkLogProjectStack', {
-  /* If you don't specify 'env', this stack will be environment-agnostic.
-   * Account/Region-dependent features and context lookups will not work,
-   * but a single synthesized template can be deployed anywhere. */
 
-  /* Uncomment the next line to specialize this stack for the AWS Account
-   * and Region that are implied by the current CLI configuration. */
-  // env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.CDK_DEFAULT_REGION },
+const infraStack = new InfraStack(app, 'InfraStack', {});
+const bucket = infraStack.bucket;
+const plotBucket = infraStack.plotBucket;
+const table = infraStack.table;
+const sizeSqsQueue = infraStack.sizeSqsQueue;
+const logSqsQueue = infraStack.logSqsQueue;
 
-  /* Uncomment the next line if you know exactly what Account and Region you
-   * want to deploy the stack to. */
-  // env: { account: '123456789012', region: 'us-east-1' },
+const lambdaStack = new LambdaStack(app, 'LambdaStack', {
+  bucketName: bucket.bucketName,
+  plotBucketName: plotBucket.bucketName,
+  tableName: table.tableName,
+  sizeSqsQueueArn: sizeSqsQueue.queueArn,
+  logSqsQueueArn: logSqsQueue.queueArn,
+});
 
-  /* For more information, see https://docs.aws.amazon.com/cdk/latest/guide/environments.html */
+new AlarmStack(app, 'AlarmStack', {
+  logFunction: lambdaStack.logLambda,
+  bucketName: bucket.bucketName,
 });
